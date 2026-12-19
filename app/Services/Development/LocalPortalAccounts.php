@@ -61,21 +61,21 @@ final class LocalPortalAccounts
         $this->storeFixtures($password);
     }
 
-    public function provisionForStaging(#[\SensitiveParameter] mixed $password): bool
+    public function provisionForStaging(#[\SensitiveParameter] mixed $password, bool $resetPassword = false): bool
     {
         if (! app()->environment('staging') || ! is_string($password)
-            || strlen($password) < 16 || strlen($password) > 72 || str_contains($password, "\0")) {
+            || $password === '' || strlen($password) > 72 || str_contains($password, "\0")) {
             return false;
         }
 
-        $this->storeFixtures($password);
+        $this->storeFixtures($password, $resetPassword);
 
         return true;
     }
 
-    private function storeFixtures(#[\SensitiveParameter] string $password): void
+    private function storeFixtures(#[\SensitiveParameter] string $password, bool $resetPassword = false): void
     {
-        DB::transaction(function () use ($password): void {
+        DB::transaction(function () use ($password, $resetPassword): void {
             $now = now();
             DB::table('departments')->insertOrIgnore(['code' => 'creative', 'name' => 'Creative', 'is_active' => true]);
             $department = DB::table('departments')->where('code', 'creative')->value('id');
@@ -86,11 +86,15 @@ final class LocalPortalAccounts
                 if ($identity !== null) {
                     $taken->where('id', '!=', $identity->id);
                 }
-                if ($taken->exists() || ($identity !== null && (! Hash::check($password, $identity->password_hash)
+                if ($taken->exists() || ($identity !== null && ((! $resetPassword && ! Hash::check($password, $identity->password_hash))
                     || $this->role($identity->user_id) !== $role))) {
                     throw new RuntimeException("Existing local account conflicts with fixture: {$username}.");
                 }
                 if ($identity !== null) {
+                    if ($resetPassword) {
+                        DB::table('auth_identities')->where('id', $identity->id)
+                            ->update(['password_hash' => Hash::make($password)]);
+                    }
                     continue;
                 }
 

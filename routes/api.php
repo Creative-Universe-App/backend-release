@@ -25,7 +25,7 @@ Route::get('development-status.php', function () {
     ->middleware([RequireLocalDevelopmentProfile::class.':staging.database_status', 'throttle:10,1,staging-database-status']);
 
 Route::post('development-seed.php', function (Request $request, LocalPortalAccounts $accounts) {
-    if (! $request->isJson() || ! $accounts->provisionForStaging($request->json('password'))) {
+    if (! $request->isJson() || ! $accounts->provisionForStaging($request->json('password'), $request->json('reset_password') === true)) {
         return response()->json(['code' => 'invalid_fixture_password'], 422);
     }
 

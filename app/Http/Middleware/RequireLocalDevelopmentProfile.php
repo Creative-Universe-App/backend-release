@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Services\Development\DevelopmentProfile;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class RequireLocalDevelopmentProfile
+{
+    public function handle(Request $request, Closure $next, ?string $feature = null): Response
+    {
+        $mysqlPortal = DevelopmentProfile::mysqlPortalLoginEnabled() && match ($feature) {
+            'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',
+                'portal.onboarding', 'portal.onboarding.submit', 'portal.creative-approvals', 'portal.creative-approvals.*', 'portal.account.*'),
+            'app.development_password_change' => $request->routeIs('portal.account.password'),
+            default => false,
+        };
+
+        // Require a direct loopback connection, not an address claimed by a proxy.
+        abort_unless((DevelopmentProfile::sqliteAdminEnabled() || $mysqlPortal)
+            && ($feature === null || config($feature) === true)
+            && config('session.driver') === 'database'
+            && in_array(config('session.connection'), [null, $mysqlPortal ? config('database.default') : 'sqlite'], true)
+            && in_array($request->server('REMOTE_ADDR'), ['127.0.0.1', '::1'], true)
+            && in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true), 404);
+
+        $response = $next($request);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+}

@@ -1,0 +1,17 @@
+---
+deployment:
+  tasks:
+    - >-
+      /bin/bash -ec '
+      destination=/home/creativedoran/stage;
+      test -f "$destination/.env";
+      while IFS= read -r directory; do mkdir -p "$destination/$directory"; done
+      < <(find storage -type d);
+      mkdir -p "$destination/bootstrap/cache";
+      rsync -a --delete-delay
+      --exclude="/public/storage"
+      --include="/app/***" --include="/artisan"
+      --include="/bootstrap/***" --include="/composer.json" --include="/composer.lock"
+      --include="/config/***" --include="/database/***" --include="/public/***"
+      --include="/routes/***" --include="/vendor/***"
+      --exclude="*" ./ "$destination/"'

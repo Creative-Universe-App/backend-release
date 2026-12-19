@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Services\Development;
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use RuntimeException;
+
+final class LocalPortalAccounts
+{
+    private const ROLES = [
+        'root' => 'admin',
+        'user' => 'member',
+        'creative' => 'creative_designer',
+        'manager' => 'manager',
+        'spv' => 'spv',
+    ];
+
+    public static function provisioningEnabled(): bool
+    {
+        return config('app.development_portal') === true
+            && (DevelopmentProfile::sqliteAdminEnabled() || DevelopmentProfile::mysqlPortalLoginEnabled());
+    }
+
+    public function find(string $username): ?object
+    {
+        if (! isset(self::ROLES[$username])) {
+            return null;
+        }
+
+        return DB::table('auth_identities')->where([
+            'provider' => 'local', 'username' => $username, 'provider_subject' => 'dev-portal:'.$username,
+        ])->first();
+    }
+
+    public function role(int $user): ?string
+    {
+        $username = DB::table('auth_identities')->where('user_id', $user)
+            ->where('provider', 'local')->where('provider_subject', 'like', 'dev-portal:%')->value('username');
+        if ($username === null || (int) $this->find($username)?->user_id !== $user) {
+            return null;
+        }
+
+        return DB::table('user_roles')->where([
+            'user_id' => $user, 'access_enabled' => true, 'role' => self::ROLES[$username],
+        ])->value('role');
+    }
+
+    public function isProvisionedPortalAccount(int $user): bool
+    {
+        return DB::table('auth_identities')->where('user_id', $user)
+            ->where('provider', 'local')->where('provider_subject', 'like', 'dev-portal:%')->exists();
+    }
+
+    public function provision(#[\SensitiveParameter] string $password): void
+    {
+        if (! self::provisioningEnabled()) {
+            throw new RuntimeException('Local Portal provisioning is disabled.');
+        }
+
+        DB::transaction(function () use ($password): void {
+            $now = now();
+            DB::table('departments')->insertOrIgnore(['code' => 'creative', 'name' => 'Creative', 'is_active' => true]);
+            $department = DB::table('departments')->where('code', 'creative')->value('id');
+
+            foreach (self::ROLES as $username => $role) {
+                $identity = $this->find($username);
+                $taken = DB::table('auth_identities')->where('username', $username)->where('provider', 'local');
+                if ($identity !== null) {
+                    $taken->where('id', '!=', $identity->id);
+                }
+                if ($taken->exists() || ($identity !== null && (! Hash::check($password, $identity->password_hash)
+                    || $this->role($identity->user_id) !== $role))) {
+                    throw new RuntimeException("Existing local account conflicts with fixture: {$username}.");
+                }
+                if ($identity !== null) {
+                    continue;
+                }
+
+                $creative = ! in_array($role, ['member', 'admin'], true);
+                $user = DB::table('users')->insertGetId([
+                    'name' => $username, 'department_id' => $creative ? $department : null,
+                    'created_at' => $now, 'updated_at' => $now,
+                ]);
+                DB::table('auth_identities')->insert([
+                    'user_id' => $user, 'provider' => 'local', 'username' => $username,
+                    'provider_subject' => 'dev-portal:'.$username, 'password_hash' => Hash::make($password),
+                ]);
+                DB::table('user_roles')->insert(['user_id' => $user, 'role' => $role, 'access_enabled' => true]);
+                DB::table('onboarding_states')->insert([
+                    'user_id' => $user, 'status' => 'completed', 'submitted_at' => $now, 'completed_at' => $now,
+                ]);
+                if ($creative) {
+                    DB::table('creative_memberships')->insert(['user_id' => $user, 'role' => $role, 'started_at' => $now]);
+                }
+            }
+        }, 3);
+    }
+}

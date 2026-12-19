@@ -58,6 +58,23 @@ final class LocalPortalAccounts
             throw new RuntimeException('Local Portal provisioning is disabled.');
         }
 
+        $this->storeFixtures($password);
+    }
+
+    public function provisionForStaging(#[\SensitiveParameter] mixed $password): bool
+    {
+        if (! app()->environment('staging') || ! is_string($password)
+            || strlen($password) < 16 || strlen($password) > 72 || str_contains($password, "\0")) {
+            return false;
+        }
+
+        $this->storeFixtures($password);
+
+        return true;
+    }
+
+    private function storeFixtures(#[\SensitiveParameter] string $password): void
+    {
         DB::transaction(function () use ($password): void {
             $now = now();
             DB::table('departments')->insertOrIgnore(['code' => 'creative', 'name' => 'Creative', 'is_active' => true]);

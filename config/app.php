@@ -5,6 +5,7 @@ return [
     'development_password_change' => env('CU_DEVELOPMENT_PASSWORD_CHANGE', false),
     'development_portal' => env('CU_DEVELOPMENT_PORTAL', false),
     'development_mysql_login' => env('CU_DEVELOPMENT_MYSQL_LOGIN', false),
+    'staging_portal_gateway_token' => env('CU_STAGING_PORTAL_GATEWAY_TOKEN'),
     'doran_api_url' => env('DORAN_API_URL'),
     'doran_api_key' => env('DORAN_API_KEY'),
     'doran_api_subject_field' => env('DORAN_API_SUBJECT_FIELD'),

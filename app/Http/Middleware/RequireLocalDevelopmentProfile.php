@@ -11,6 +11,35 @@ class RequireLocalDevelopmentProfile
 {
     public function handle(Request $request, Closure $next, ?string $feature = null): Response
     {
+        abort_unless($this->allowsStagingPortal($request, $feature)
+            || $this->allowsLocalDevelopment($request, $feature), 404);
+
+        $response = $next($request);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    private function allowsStagingPortal(Request $request, ?string $feature): bool
+    {
+        if (! app()->environment('staging')
+            || $feature !== 'app.development_portal'
+            || ! $request->isSecure()
+            || ! $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session', 'portal.home',
+                'portal.onboarding', 'portal.onboarding.submit', 'portal.account.*')
+            || $request->routeIs('portal.account.password')) {
+            return false;
+        }
+
+        $token = config('app.staging_portal_gateway_token');
+
+        return is_string($token)
+            && strlen($token) >= 32
+            && hash_equals($token, (string) $request->header('X-CU-Staging-Gateway'));
+    }
+
+    private function allowsLocalDevelopment(Request $request, ?string $feature): bool
+    {
         $mysqlPortal = DevelopmentProfile::mysqlPortalLoginEnabled() && match ($feature) {
             'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',
                 'portal.onboarding', 'portal.onboarding.submit', 'portal.creative-approvals', 'portal.creative-approvals.*', 'portal.account.*'),
@@ -19,16 +48,11 @@ class RequireLocalDevelopmentProfile
         };
 
         // Require a direct loopback connection, not an address claimed by a proxy.
-        abort_unless((DevelopmentProfile::sqliteAdminEnabled() || $mysqlPortal)
+        return (DevelopmentProfile::sqliteAdminEnabled() || $mysqlPortal)
             && ($feature === null || config($feature) === true)
             && config('session.driver') === 'database'
             && in_array(config('session.connection'), [null, $mysqlPortal ? config('database.default') : 'sqlite'], true)
             && in_array($request->server('REMOTE_ADDR'), ['127.0.0.1', '::1'], true)
-            && in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true), 404);
-
-        $response = $next($request);
-        $response->headers->set('Cache-Control', 'no-store, private');
-
-        return $response;
+            && in_array($request->getHost(), ['localhost', '127.0.0.1', '[::1]'], true);
     }
 }

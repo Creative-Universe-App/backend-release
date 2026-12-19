@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\MeasurePortalAuth;
 use App\Http\Middleware\RequireLocalDevelopmentProfile;
 use App\Services\Design\InfeasibleDesignDeadlineException;
 use Illuminate\Foundation\Application;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(MeasurePortalAuth::class);
         $middleware->statefulApi();
         $middleware->trimStrings(except: ['new_password']);
         $middleware->prependToPriorityList(StartSession::class, RequireLocalDevelopmentProfile::class);

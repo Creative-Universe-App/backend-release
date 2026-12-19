@@ -70,8 +70,9 @@ final class PortalSession
 
         if ($provider === 'local') {
             $state = PortalAccessState::Completed->value;
-            $role = $this->developmentAccounts->isProvisionedPortalAccount($user->id)
-                ? $this->developmentAccounts->role($user->id)
+            $fixture = $this->developmentAccounts->fixtureRole($user->id);
+            $role = $fixture['provisioned']
+                ? $fixture['role']
                 : ($this->devices->role($user->id) === PortalRole::Admin->value ? PortalRole::Admin->value : null);
             $allowed = $role !== null && $this->access->restriction($user->id) === null;
         } else {

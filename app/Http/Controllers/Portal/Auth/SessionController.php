@@ -52,9 +52,9 @@ final class SessionController
         $token = bin2hex(random_bytes(32));
 
         // A reserved local username always stays on the local path, including disabled accounts.
-        if (DB::table('auth_identities')->where(['provider' => 'local', 'username' => $username])->exists()) {
+        $fixture = $this->developmentAccounts->find($username);
+        if ($fixture !== null || DB::table('auth_identities')->where(['provider' => 'local', 'username' => $username])->exists()) {
             $provider = 'local';
-            $fixture = $this->developmentAccounts->find($username);
             $identity = $fixture ?? $this->localIdentities->find($username);
             if ($identity === null || ! $this->localIdentities->verifiesPassword($identity, $input['password'])) {
                 $this->devices->audit('dev_login_denied');

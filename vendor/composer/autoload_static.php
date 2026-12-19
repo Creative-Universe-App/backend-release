@@ -529,6 +529,7 @@ class ComposerStaticInit227c0916bf1d981be4eb68fee8c374c6
         'App\\Http\\Controllers\\Portal\\Support\\LoginTicketController' => __DIR__ . '/../..' . '/app/Http/Controllers/Portal/Support/LoginTicketController.php',
         'App\\Http\\Controllers\\Portal\\Support\\SupportController' => __DIR__ . '/../..' . '/app/Http/Controllers/Portal/Support/SupportController.php',
         'App\\Http\\Forms\\FormDraftInput' => __DIR__ . '/../..' . '/app/Http/Forms/FormDraftInput.php',
+        'App\\Http\\Middleware\\MeasurePortalAuth' => __DIR__ . '/../..' . '/app/Http/Middleware/MeasurePortalAuth.php',
         'App\\Http\\Middleware\\RequireLocalDevelopmentProfile' => __DIR__ . '/../..' . '/app/Http/Middleware/RequireLocalDevelopmentProfile.php',
         'App\\Http\\Middleware\\RequireLocalPortalFixture' => __DIR__ . '/../..' . '/app/Http/Middleware/RequireLocalPortalFixture.php',
         'App\\Http\\Responses\\ProfilePhotoResponse' => __DIR__ . '/../..' . '/app/Http/Responses/ProfilePhotoResponse.php',

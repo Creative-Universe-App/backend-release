@@ -57,6 +57,7 @@ return array(
     'App\\Http\\Controllers\\Portal\\Support\\LoginTicketController' => $baseDir . '/app/Http/Controllers/Portal/Support/LoginTicketController.php',
     'App\\Http\\Controllers\\Portal\\Support\\SupportController' => $baseDir . '/app/Http/Controllers/Portal/Support/SupportController.php',
     'App\\Http\\Forms\\FormDraftInput' => $baseDir . '/app/Http/Forms/FormDraftInput.php',
+    'App\\Http\\Middleware\\MeasurePortalAuth' => $baseDir . '/app/Http/Middleware/MeasurePortalAuth.php',
     'App\\Http\\Middleware\\RequireLocalDevelopmentProfile' => $baseDir . '/app/Http/Middleware/RequireLocalDevelopmentProfile.php',
     'App\\Http\\Middleware\\RequireLocalPortalFixture' => $baseDir . '/app/Http/Middleware/RequireLocalPortalFixture.php',
     'App\\Http\\Responses\\ProfilePhotoResponse' => $baseDir . '/app/Http/Responses/ProfilePhotoResponse.php',

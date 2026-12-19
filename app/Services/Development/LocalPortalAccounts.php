@@ -41,22 +41,22 @@ final class LocalPortalAccounts
     /** @return array{provisioned: bool, role: ?string} */
     public function fixtureRole(int $user): array
     {
-        $identity = DB::table('auth_identities')->where('user_id', $user)
-            ->where('provider', 'local')->where('provider_subject', 'like', 'dev-portal:%')->first(['username']);
+        $identity = DB::table('auth_identities as identity')
+            ->leftJoin('user_roles as access', function ($join) {
+                $join->on('access.user_id', '=', 'identity.user_id')->where('access.access_enabled', true);
+            })
+            ->where('identity.user_id', $user)->where('identity.provider', 'local')
+            ->where('identity.provider_subject', 'like', 'dev-portal:%')
+            ->first(['identity.username', 'identity.provider_subject', 'access.role as enabled_role']);
         if ($identity === null) {
             return ['provisioned' => false, 'role' => null];
         }
 
-        $username = $identity->username;
-        if ($username === null || (int) $this->find($username)?->user_id !== $user) {
-            return ['provisioned' => true, 'role' => null];
-        }
+        $role = self::ROLES[$identity->username] ?? null;
+        $authorized = $identity->provider_subject === 'dev-portal:'.$identity->username
+            && $identity->enabled_role === $role;
 
-        $role = DB::table('user_roles')->where([
-            'user_id' => $user, 'access_enabled' => true, 'role' => self::ROLES[$username],
-        ])->value('role');
-
-        return ['provisioned' => true, 'role' => $role];
+        return ['provisioned' => true, 'role' => $authorized ? $role : null];
     }
 
     public function provision(#[\SensitiveParameter] string $password): void

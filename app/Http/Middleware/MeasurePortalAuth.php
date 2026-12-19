@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 final class MeasurePortalAuth
@@ -17,10 +18,13 @@ final class MeasurePortalAuth
         }
 
         $startedAt = defined('LARAVEL_START') ? LARAVEL_START : microtime(true);
+        $connection = DB::connection();
+        $queryTimeBefore = $connection->totalQueryDuration();
         $response = $next($request);
         if ($response->isSuccessful()) {
             $milliseconds = (microtime(true) - $startedAt) * 1000;
-            $response->headers->set('Server-Timing', sprintf('laravel;dur=%.1F', $milliseconds), false);
+            $queryMilliseconds = $connection->totalQueryDuration() - $queryTimeBefore;
+            $response->headers->set('Server-Timing', sprintf('laravel;dur=%.1F, portal_db;dur=%.1F', $milliseconds, $queryMilliseconds), false);
         }
 
         return $response;

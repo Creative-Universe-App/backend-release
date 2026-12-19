@@ -17,10 +17,16 @@ class DeviceSessionRegistry
     public function reserve(int $user, string $token, string $label, ?int $replace, ?array $credential = null, bool $portalFixture = false): ?int
     {
         return $this->allocate($user, $token, $label, $replace, 'local', function () use ($user, $credential, $portalFixture) {
-            $allowed = $portalFixture
-                ? $credential !== null && $this->developmentAccounts->role($user) !== null && $this->access->restriction($user) === null
-                : $this->role($user) === 'admin';
-            abort_unless($allowed, 401);
+            if ($portalFixture) {
+                abort_if($credential === null, 401);
+                $fixture = $this->developmentAccounts->fixtureRole($user, $credential);
+                abort_unless($fixture['role'] !== null && $this->access->restriction($user) === null, 401);
+                abort_unless($fixture['credential_verified'], 401, 'Login rejected.');
+
+                return;
+            }
+
+            abort_unless($this->role($user) === 'admin', 401);
             if ($credential !== null) {
                 abort_unless(DB::table('auth_identities')->where('id', $credential[0])
                     ->where('user_id', $user)->where('provider', 'local')

@@ -25,6 +25,9 @@ final class MeasurePortalAuth
             $milliseconds = (microtime(true) - $startedAt) * 1000;
             $queryMilliseconds = $connection->totalQueryDuration() - $queryTimeBefore;
             $response->headers->set('Server-Timing', sprintf('laravel;dur=%.1F, portal_db;dur=%.1F', $milliseconds, $queryMilliseconds), false);
+            foreach ($request->attributes->get('portal_login_db', []) as $phase => $duration) {
+                $response->headers->set('Server-Timing', sprintf('%s;dur=%.1F', $phase, $duration), false);
+            }
         }
 
         return $response;

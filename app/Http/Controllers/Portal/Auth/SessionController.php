@@ -39,6 +39,8 @@ final class SessionController
 
     public function login(Request $request): JsonResponse
     {
+        $connection = DB::connection();
+        $queryTimeAtStart = $connection->totalQueryDuration();
         abort_if(Auth::guard('web')->check(), 409);
         $input = $request->validate([
             'username' => ['required', 'string', 'max:150'],
@@ -62,6 +64,7 @@ final class SessionController
             }
             $userId = $identity->user_id;
             $state = 'completed';
+            $queryTimeBeforeReservation = $connection->totalQueryDuration();
             $device = $this->devices->reserve($userId, $token, $label, $replace,
                 [$identity->id, $identity->password_hash], portalFixture: $fixture !== null);
         } else {
@@ -104,6 +107,7 @@ final class SessionController
                     return $this->doranFailure('doran_access_denied', 403);
                 }
                 $state = $account['state'];
+                $queryTimeBeforeReservation = $connection->totalQueryDuration();
                 $device = $this->devices->reserveDoran($userId, $account['identity_id'], $token, $label, $replace);
             } catch (PDOException $exception) {
                 if (((int) ($exception->errorInfo[1] ?? 0) & 0xFF) !== 5) {
@@ -119,7 +123,13 @@ final class SessionController
 
             return response()->json(['code' => 'device_limit', 'devices' => $this->devices->devices($userId)], 409);
         }
+        $queryTimeAfterReservation = $connection->totalQueryDuration();
         $this->sessions->open($request, User::query()->findOrFail($userId), $token, $provider, $state);
+        $request->attributes->set('portal_login_db', [
+            'portal_lookup_db' => $queryTimeBeforeReservation - $queryTimeAtStart,
+            'portal_reservation_db' => $queryTimeAfterReservation - $queryTimeBeforeReservation,
+            'portal_open_db' => $connection->totalQueryDuration() - $queryTimeAfterReservation,
+        ]);
 
         return response()->json([
             'state' => $state,

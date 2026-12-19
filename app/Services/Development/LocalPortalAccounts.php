@@ -2,6 +2,7 @@
 
 namespace App\Services\Development;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
@@ -38,25 +39,39 @@ final class LocalPortalAccounts
         return $this->fixtureRole($user)['role'];
     }
 
-    /** @return array{provisioned: bool, role: ?string} */
-    public function fixtureRole(int $user): array
+    /**
+     * @param  array{int, string}|null  $credential
+     * @return array{provisioned: bool, role: ?string, credential_verified: bool}
+     */
+    public function fixtureRole(int $user, #[\SensitiveParameter] ?array $credential = null): array
     {
-        $identity = DB::table('auth_identities as identity')
+        $query = DB::table('auth_identities as identity')
             ->leftJoin('user_roles as access', function ($join) {
                 $join->on('access.user_id', '=', 'identity.user_id')->where('access.access_enabled', true);
             })
             ->where('identity.user_id', $user)->where('identity.provider', 'local')
             ->where('identity.provider_subject', 'like', 'dev-portal:%')
-            ->first(['identity.username', 'identity.provider_subject', 'access.role as enabled_role']);
+            ->select('identity.username', 'identity.provider_subject', 'access.role as enabled_role');
+        if ($credential !== null) {
+            $query->selectSub(fn (Builder $check) => $check->from('auth_identities')->select('id')->where([
+                'id' => $credential[0], 'user_id' => $user, 'provider' => 'local', 'password_hash' => $credential[1],
+            ]), 'verified_credential_id');
+        }
+
+        $identity = $query->first();
         if ($identity === null) {
-            return ['provisioned' => false, 'role' => null];
+            return ['provisioned' => false, 'role' => null, 'credential_verified' => false];
         }
 
         $role = self::ROLES[$identity->username] ?? null;
         $authorized = $identity->provider_subject === 'dev-portal:'.$identity->username
             && $identity->enabled_role === $role;
 
-        return ['provisioned' => true, 'role' => $authorized ? $role : null];
+        return [
+            'provisioned' => true,
+            'role' => $authorized ? $role : null,
+            'credential_verified' => isset($identity->verified_credential_id),
+        ];
     }
 
     public function provision(#[\SensitiveParameter] string $password): void

@@ -91,6 +91,8 @@ return array(
     'App\\Services\\Development\\AdminIdentity' => $baseDir . '/app/Services/Development/AdminIdentity.php',
     'App\\Services\\Development\\DevelopmentProfile' => $baseDir . '/app/Services/Development/DevelopmentProfile.php',
     'App\\Services\\Development\\LocalPortalAccounts' => $baseDir . '/app/Services/Development/LocalPortalAccounts.php',
+    'App\\Services\\Development\\StagingDatabaseConnector' => $baseDir . '/app/Services/Development/StagingDatabaseConnector.php',
+    'App\\Services\\Development\\StagingDatabaseSession' => $baseDir . '/app/Services/Development/StagingDatabaseSession.php',
     'App\\Services\\Doran\\DevelopmentDoranLogin' => $baseDir . '/app/Services/Doran/DevelopmentDoranLogin.php',
     'App\\Services\\Doran\\DoranAccounts' => $baseDir . '/app/Services/Doran/DoranAccounts.php',
     'App\\Services\\Doran\\DoranLoginPort' => $baseDir . '/app/Services/Doran/DoranLoginPort.php',

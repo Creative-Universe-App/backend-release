@@ -563,6 +563,8 @@ class ComposerStaticInit227c0916bf1d981be4eb68fee8c374c6
         'App\\Services\\Development\\AdminIdentity' => __DIR__ . '/../..' . '/app/Services/Development/AdminIdentity.php',
         'App\\Services\\Development\\DevelopmentProfile' => __DIR__ . '/../..' . '/app/Services/Development/DevelopmentProfile.php',
         'App\\Services\\Development\\LocalPortalAccounts' => __DIR__ . '/../..' . '/app/Services/Development/LocalPortalAccounts.php',
+        'App\\Services\\Development\\StagingDatabaseConnector' => __DIR__ . '/../..' . '/app/Services/Development/StagingDatabaseConnector.php',
+        'App\\Services\\Development\\StagingDatabaseSession' => __DIR__ . '/../..' . '/app/Services/Development/StagingDatabaseSession.php',
         'App\\Services\\Doran\\DevelopmentDoranLogin' => __DIR__ . '/../..' . '/app/Services/Doran/DevelopmentDoranLogin.php',
         'App\\Services\\Doran\\DoranAccounts' => __DIR__ . '/../..' . '/app/Services/Doran/DoranAccounts.php',
         'App\\Services\\Doran\\DoranLoginPort' => __DIR__ . '/../..' . '/app/Services/Doran/DoranLoginPort.php',

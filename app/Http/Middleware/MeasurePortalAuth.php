@@ -18,6 +18,7 @@ final class MeasurePortalAuth
         }
 
         $startedAt = defined('LARAVEL_START') ? LARAVEL_START : microtime(true);
+        $request->attributes->set('portal_auth_timing', true);
         $connection = DB::connection();
         $queryTimeBefore = $connection->totalQueryDuration();
         $response = $next($request);
@@ -27,6 +28,12 @@ final class MeasurePortalAuth
             $response->headers->set('Server-Timing', sprintf('laravel;dur=%.1F, portal_db;dur=%.1F', $milliseconds, $queryMilliseconds), false);
             foreach ($request->attributes->get('portal_login_db', []) as $phase => $duration) {
                 $response->headers->set('Server-Timing', sprintf('%s;dur=%.1F', $phase, $duration), false);
+            }
+            foreach (['connect', 'session_read', 'session_write', 'session_gc'] as $phase) {
+                $duration = $request->attributes->get('portal_db_'.$phase.'_ms');
+                if ($duration !== null) {
+                    $response->headers->set('Server-Timing', sprintf('portal_%s;dur=%.1F', $phase, $duration), false);
+                }
             }
         }
 

@@ -1,17 +1,30 @@
 ---
 deployment:
   tasks:
-    - >-
-      /bin/bash -ec '
-      destination=/home/creativedoran/stage;
-      test -f "$destination/.env";
-      while IFS= read -r directory; do mkdir -p "$destination/$directory"; done
-      < <(find storage -type d);
-      mkdir -p "$destination/bootstrap/cache";
-      rsync -a --delete-delay
-      --exclude="/public/storage"
-      --include="/app/***" --include="/artisan"
-      --include="/bootstrap/***" --include="/composer.json" --include="/composer.lock"
-      --include="/config/***" --include="/database/***" --include="/public/***"
-      --include="/routes/***" --include="/vendor/***"
-      --exclude="*" ./ "$destination/"'
+    - |
+      /bin/bash -eu -c '
+      base=/home/creativedoran
+      release="$base/backend-release"
+      link="$base/public_html/stage"
+      cd "$release"
+      test -r public/index.php
+      test -r vendor/autoload.php
+      test -w bootstrap/cache
+      if ! test -e .env && ! test -L .env; then
+        test -f "$base/stage/.env"
+        ln -sT "$base/stage/.env" .env
+      fi
+      test -f .env && test -r .env || exit 1
+      if test -L "$link"; then
+        target=$(readlink "$link")
+        case "${target%/}" in
+          "$release/public") exit 0 ;;
+          "$base/stage/public")
+            ln -sT "$release/public" "$link.new"
+            mv -Tf "$link.new" "$link"
+            ;;
+          *) echo "Target symlink stage tidak dikenal" >&2; exit 1 ;;
+        esac
+      else
+        ln -sT "$release/public" "$link"
+      fi'

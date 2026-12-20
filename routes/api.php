@@ -24,6 +24,21 @@ Route::get('development-status.php', function () {
 })->name('staging.database-status')
     ->middleware([RequireLocalDevelopmentProfile::class.':staging.database_status', 'throttle:10,1,staging-database-status']);
 
+Route::post('development-migrate.php', function () {
+    $status = Artisan::call('migrate', [
+        '--force' => true,
+        '--no-interaction' => true,
+        '--isolated' => 75,
+    ], new BufferedOutput);
+
+    return match ($status) {
+        0 => response()->noContent(),
+        75 => response()->json(['code' => 'migration_in_progress'], 409),
+        default => response()->json(['code' => 'migration_failed'], 503),
+    };
+})->name('staging.database-migrate')
+    ->middleware([RequireLocalDevelopmentProfile::class.':staging.database_migrate', 'throttle:3,1,staging-database-migrate']);
+
 Route::post('development-seed.php', function (Request $request, LocalPortalAccounts $accounts) {
     if (! $request->isJson() || ! $accounts->provisionForStaging($request->json('password'), $request->json('reset_password') === true)) {
         return response()->json(['code' => 'invalid_fixture_password'], 422);

@@ -12,7 +12,7 @@ class RequireLocalDevelopmentProfile
     public function handle(Request $request, Closure $next, ?string $feature = null): Response
     {
         abort_unless($this->allowsStagingPortal($request, $feature)
-            || (! in_array($feature, ['staging.database_status', 'staging.provision_accounts'], true)
+            || (! in_array($feature, ['staging.database_status', 'staging.database_migrate', 'staging.provision_accounts'], true)
                 && $this->allowsLocalDevelopment($request, $feature)), 404);
 
         $response = $next($request);
@@ -28,6 +28,7 @@ class RequireLocalDevelopmentProfile
         }
 
         $allowedRoute = match ($feature) {
+            'staging.database_migrate' => $request->routeIs('staging.database-migrate'),
             'staging.database_status' => $request->routeIs('staging.database-status'),
             'staging.provision_accounts' => $request->routeIs('staging.provision-accounts'),
             'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',

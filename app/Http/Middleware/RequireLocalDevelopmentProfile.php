@@ -31,7 +31,8 @@ class RequireLocalDevelopmentProfile
             'staging.database_status' => $request->routeIs('staging.database-status'),
             'staging.provision_accounts' => $request->routeIs('staging.provision-accounts'),
             'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',
-                'portal.home', 'portal.onboarding', 'portal.onboarding.submit', 'portal.account.*')
+                'portal.home', 'portal.onboarding', 'portal.onboarding.submit', 'portal.account.*', 'portal.notifications.index', 'portal.notifications.read',
+                'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open')
                 && ! $request->routeIs('portal.account.password'),
             default => false,
         };
@@ -47,7 +48,8 @@ class RequireLocalDevelopmentProfile
     {
         $mysqlPortal = DevelopmentProfile::mysqlPortalLoginEnabled() && match ($feature) {
             'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',
-                'portal.onboarding', 'portal.onboarding.submit', 'portal.creative-approvals', 'portal.creative-approvals.*', 'portal.account.*'),
+                'portal.onboarding', 'portal.onboarding.submit', 'portal.creative-approvals', 'portal.creative-approvals.*', 'portal.account.*', 'portal.notifications.index', 'portal.notifications.read',
+                'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open'),
             'app.development_password_change' => $request->routeIs('portal.account.password'),
             default => false,
         };

@@ -11,5 +11,6 @@ Route::prefix('api/portal/notifications')->name('portal.notifications.')
         Route::post('read-all', 'readAll')->name('read-all');
         Route::post('broadcast-auth', 'authorizeChannel')->name('broadcast-auth');
         Route::post('{notification}/read', 'read')->name('read')->whereNumber('notification');
+        Route::post('{notification}/dismiss', 'dismiss')->name('dismiss')->whereNumber('notification');
         Route::post('{notification}/open', 'open')->name('open')->whereNumber('notification');
     });

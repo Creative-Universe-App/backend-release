@@ -43,11 +43,12 @@ final class PortalNotificationStore
 
     public function __construct(private PortalAccountAccess $access) {}
 
-    public function recipientQuery(array $current): Builder
+    public function recipientQuery(array $current, bool $includeDismissed = false): Builder
     {
         abort_unless($current['state'] === 'completed', 403);
 
-        return DB::table('notification_recipients')->where('notification_recipients.user_id', $current['user']->id);
+        return DB::table('notification_recipients')->where('notification_recipients.user_id', $current['user']->id)
+            ->when(! $includeDismissed, fn (Builder $query) => $query->whereNull('dismissed_at'));
     }
 
     public function applicationSubmitted(int $applicant): void

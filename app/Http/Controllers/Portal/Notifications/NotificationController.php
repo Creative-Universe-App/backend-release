@@ -35,10 +35,24 @@ final class NotificationController
 
     public function read(Request $request, int $notification): Response
     {
-        $this->sessions->transaction($request, function (array $current) use ($notification): void {
+        $input = $request->validate(['read' => ['sometimes', 'boolean']]);
+        $read = (bool) ($input['read'] ?? true);
+        $this->sessions->transaction($request, function (array $current) use ($notification, $read): void {
             $item = $this->store->recipientQuery($current)->where('notification_id', $notification);
             abort_if($item->doesntExist(), 404);
-            $item->whereNull('read_at')->update(['read_at' => now()]);
+            $item->when($read, fn (Builder $query) => $query->whereNull('read_at'))
+                ->update(['read_at' => $read ? now() : null]);
+        });
+
+        return response()->noContent();
+    }
+
+    public function dismiss(Request $request, int $notification): Response
+    {
+        $this->sessions->transaction($request, function (array $current) use ($notification): void {
+            $item = $this->store->recipientQuery($current, includeDismissed: true)->where('notification_id', $notification);
+            abort_if($item->doesntExist(), 404);
+            $item->whereNull('dismissed_at')->update(['dismissed_at' => now()]);
         });
 
         return response()->noContent();

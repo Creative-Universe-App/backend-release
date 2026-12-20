@@ -33,7 +33,10 @@ class RequireLocalDevelopmentProfile
             'staging.provision_accounts' => $request->routeIs('staging.provision-accounts'),
             'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',
                 'portal.home', 'portal.onboarding', 'portal.onboarding.submit', 'portal.account.*', 'portal.notifications.index', 'portal.notifications.read',
-                'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open')
+                'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open',
+                'portal.messages.contacts', 'portal.messages.index', 'portal.messages.conversations.store',
+                'portal.messages.history', 'portal.messages.send', 'portal.messages.attachment',
+                'portal.messages.read', 'portal.messages.preferences.update')
                 && ! $request->routeIs('portal.account.password'),
             default => false,
         };
@@ -50,7 +53,10 @@ class RequireLocalDevelopmentProfile
         $mysqlPortal = DevelopmentProfile::mysqlPortalLoginEnabled() && match ($feature) {
             'app.development_portal' => $request->routeIs('portal.csrf', 'portal.login', 'portal.logout', 'portal.session',
                 'portal.onboarding', 'portal.onboarding.submit', 'portal.creative-approvals', 'portal.creative-approvals.*', 'portal.account.*', 'portal.notifications.index', 'portal.notifications.read',
-                'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open'),
+                'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open',
+                'portal.messages.contacts', 'portal.messages.index', 'portal.messages.conversations.store',
+                'portal.messages.history', 'portal.messages.send', 'portal.messages.attachment',
+                'portal.messages.read', 'portal.messages.preferences.update'),
             'app.development_password_change' => $request->routeIs('portal.account.password'),
             default => false,
         };

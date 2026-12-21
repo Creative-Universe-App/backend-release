@@ -36,7 +36,9 @@ class RequireLocalDevelopmentProfile
                 'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open',
                 'portal.messages.contacts', 'portal.messages.index', 'portal.messages.conversations.store',
                 'portal.messages.history', 'portal.messages.send', 'portal.messages.attachment',
-                'portal.messages.read', 'portal.messages.preferences.update')
+                'portal.messages.read', 'portal.messages.preferences.update',
+                'portal.design.drafts.index', 'portal.design.drafts.store', 'portal.design.drafts.show',
+                'portal.design.drafts.update', 'portal.design.requests.index', 'portal.design.requests.show')
                 && ! $request->routeIs('portal.account.password'),
             default => false,
         };
@@ -56,7 +58,9 @@ class RequireLocalDevelopmentProfile
                 'portal.notifications.dismiss', 'portal.notifications.read-all', 'portal.notifications.open',
                 'portal.messages.contacts', 'portal.messages.index', 'portal.messages.conversations.store',
                 'portal.messages.history', 'portal.messages.send', 'portal.messages.attachment',
-                'portal.messages.read', 'portal.messages.preferences.update'),
+                'portal.messages.read', 'portal.messages.preferences.update',
+                'portal.design.drafts.index', 'portal.design.drafts.store', 'portal.design.drafts.show',
+                'portal.design.drafts.update', 'portal.design.requests.index', 'portal.design.requests.show'),
             'app.development_password_change' => $request->routeIs('portal.account.password'),
             default => false,
         };
